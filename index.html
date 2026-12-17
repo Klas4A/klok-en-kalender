@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oefenen: Klok en kalender</title>
+<style>
+:root{--c1:#f4a62a;--c2:#3a7bd5;--c3:#e0598b;--ok:#2e9e5b;--no:#d9473f;--bg:#f6f3ee;--ink:#23303f;--soft:#e8e2d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;font-size:20px;line-height:1.45}
+#app{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:2rem;margin:.2em 0 .1em}
+.sub{color:#5a6573;margin:0 0 1em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tile{background:#fff;border:3px solid var(--soft);border-radius:18px;padding:14px 16px;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:4px;transition:transform .1s,border-color .1s}
+.tile:hover{transform:translateY(-2px);border-color:var(--c1)}
+.tile .nr{display:inline-block;background:var(--c1);color:#fff;font-weight:700;border-radius:10px;padding:0 10px;font-size:.8rem;align-self:flex-start}
+.tile.all .nr{background:var(--c3)}
+.tile .t{font-weight:700;font-size:1.05rem}
+.tile .s{font-size:.8rem;color:#5a6573}
+.tile .best{font-size:.8rem;color:var(--ok);font-weight:700;min-height:1.2em}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.back{background:#fff;border:2px solid var(--soft);border-radius:12px;padding:6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.top h2{margin:0;font-size:1.3rem}
+details.uitleg{background:#fff8e8;border:2px solid #f3d9a4;border-radius:14px;padding:8px 16px;margin:14px 0}
+details.uitleg summary{cursor:pointer;font-weight:700}
+details.uitleg ol,details.uitleg ul{margin:.4em 0;padding-left:1.3em}
+.progress{display:flex;gap:6px;margin:12px 0}
+.progress span{flex:1;height:12px;border-radius:6px;background:var(--soft)}
+.progress span.cur{background:#c9d8ef}
+.progress span.ok{background:var(--ok)}
+.progress span.no{background:var(--no)}
+.card{background:#fff;border-radius:22px;padding:22px 20px;box-shadow:0 3px 0 var(--soft)}
+.qnr{font-size:.8rem;color:#7a8490;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.prompt{font-size:1.15rem;font-weight:700;margin:.3em 0 .6em}
+.visual{text-align:center;margin:8px 0 14px}
+.viz{max-width:100%;height:auto}
+.center{text-align:center;margin:10px 0}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .12em;font-weight:700}
+.fr>span:first-child{border-bottom:2.5px solid currentColor;padding:0 .18em 1px}
+.fr>span:last-child{padding:1px .18em 0}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:6px}
+.opts.three{grid-template-columns:repeat(3,1fr);max-width:420px;margin:6px auto 0}
+.opt{font:inherit;font-size:1.3rem;background:#f2f6fc;border:3px solid #cfdcef;border-radius:16px;padding:14px 10px;cursor:pointer;color:var(--ink);min-height:74px}
+.opt:hover:not(:disabled){border-color:var(--c2)}
+.opt.sym{font-size:2rem;font-weight:700}
+.opt.good{background:#dff3e6;border-color:var(--ok)}
+.opt.bad{background:#fbe1df;border-color:var(--no)}
+.opt:disabled{cursor:default}
+.big{font-size:1.6rem;text-align:center;margin:10px 0}
+.cmpline{font-size:2rem;display:flex;align-items:center;justify-content:center;gap:18px;margin:8px 0 14px}
+.slot{display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;border:3px dashed #b8c4d4;border-radius:14px;font-weight:700}
+.slot.good{border:3px solid var(--ok);background:#dff3e6}
+.slot.bad{border:3px solid var(--no);background:#fbe1df}
+.seg{fill:#fff;cursor:pointer;transition:fill .1s}
+.seg.on{fill:var(--c1)}
+.tick{fill:transparent;cursor:pointer}
+.tick:hover{fill:rgba(58,123,213,.18)}
+.tick.good{fill:rgba(46,158,91,.4)}
+.tick.bad{fill:rgba(217,71,63,.4)}
+.btn{font:inherit;font-weight:700;background:var(--c2);color:#fff;border:none;border-radius:14px;padding:12px 22px;cursor:pointer;margin:4px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:#fff;color:var(--c2);border:2px solid var(--c2)}
+.btn.next{background:var(--c1);font-size:1.1rem}
+.pool{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;min-height:84px}
+.cardb{font:inherit;font-size:1.3rem;background:#f2f6fc;border:3px solid #cfdcef;border-radius:14px;padding:10px 16px;cursor:pointer;color:var(--ink);min-width:74px;min-height:74px}
+.cardb.hidden{visibility:hidden}
+.slots{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0;flex-wrap:wrap}
+.oslot{display:inline-flex;align-items:center;justify-content:center;min-width:80px;min-height:80px;border:3px dashed #b8c4d4;border-radius:14px;font-size:1.3rem;cursor:pointer;background:#fafbfd}
+.oslot.good{border:3px solid var(--ok);background:#dff3e6}
+.oslot.bad{border:3px solid var(--no);background:#fbe1df}
+.sgn{font-size:1.8rem;font-weight:700}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:18px 40px;max-width:560px;margin:0 auto}
+.match .col{display:flex;flex-direction:column;gap:10px}
+.cardb.sel{border-color:var(--c2);background:#dbe7fa}
+.cardb.good{border-color:var(--ok);background:#dff3e6;cursor:default}
+.cardb.bad{border-color:var(--no);background:#fbe1df}
+.hint{font-size:.85rem;color:#6b7480;text-align:center}
+.hgrid{display:inline-grid;grid-template-columns:repeat(10,1fr);gap:2px;background:#334;padding:2px;border-radius:6px;width:min(360px,100%)}
+.hgrid span{aspect-ratio:1;background:#fff;cursor:pointer}
+.hgrid span.on{background:var(--c1)}
+.groups{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.grp{display:flex;flex-wrap:wrap;gap:5px;border:2px dashed #b8c4d4;border-radius:12px;padding:7px;max-width:120px;justify-content:center}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #334;background:#fff}
+.dot.on{background:var(--c1)}
+.fb{margin-top:16px;border-radius:16px;padding:14px 16px}
+.fb.ok{background:#dff3e6;border:2px solid #a9dcbc}
+.fb.no{background:#fdf0e3;border:2px solid #f3cfa4}
+.fb .ex{margin-top:8px;font-size:.95rem}
+.fb .ex .viz{margin:6px 0}
+.nextrow{text-align:right;margin-top:12px}
+.end{text-align:center}
+.stars{font-size:3.4rem;letter-spacing:.1em;margin:.2em 0}
+.stars .off{color:#d8d2c6}
+.stars .on{color:var(--c1)}
+.score{font-size:1.5rem;font-weight:700}
+@media (max-width:560px){body{font-size:18px}.opts{grid-template-columns:1fr 1fr}.match{gap:10px 16px}.cmpline{font-size:1.6rem}}
+
+:root{--c1:#6a8fd6;--c2:#e2783a}
+.tile .nr{background:#4a74c9}.tile.herh .nr{background:#e2783a}.tile.all .nr{background:#8a5bc4}
+.tile:hover{border-color:#4a74c9}
+.grp-t{margin:22px 0 8px;font-size:1.05rem;color:#5a6573;text-transform:uppercase;letter-spacing:.06em}
+.btn.next{background:#e2783a}.btn{background:#2f6fb5}
+.opts.one{grid-template-columns:1fr}
+.hgrid.static{width:min(220px,100%)}.hgrid.static span{cursor:default}
+table.th,table.conv{border-collapse:collapse;margin:8px 0;font-size:1rem}
+table.th td,table.th th,table.conv td,table.conv th{border:1.5px solid #9aa6b5;padding:3px 10px;text-align:center;min-width:28px}
+table.th th,table.conv th{background:#eef2f7}
+table.th td:first-child{border:none;text-align:right;font-weight:700;padding-right:12px}
+table.conv .hl{background:#fde3cf;font-weight:700}
+.steps{font-family:"Trebuchet MS",sans-serif;background:#fff;border-radius:10px;padding:8px 12px;display:inline-block;margin:6px 0;line-height:1.7}
+.steps .ind{padding-left:4.2em}
+b.bold{color:#e2783a;font-size:1.15em;text-decoration:underline}
+.purse{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:4px 0}
+.coin{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;font-size:.72rem;width:44px;height:44px;border:2px solid #7a5a1d;white-space:nowrap}
+.coin.cu{background:#d9925b;width:36px;height:36px;border-color:#8b4f22}
+.coin.au{background:#f0cd5c;border-color:#a3841c}
+.coin.ce{background:radial-gradient(circle,#f0cd5c 52%,#c9cfd6 53%);width:50px;height:50px;border-color:#7d8590}
+.note{display:inline-flex;align-items:center;justify-content:center;width:74px;height:40px;border-radius:5px;font-weight:700;font-size:.85rem;border:2px solid #555;color:#222}
+.note.n500{background:#d4d4cf}.note.n1000{background:#f0a59b}.note.n2000{background:#9fc0ec}.note.n5000{background:#f5c07a}
+.palette{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#f2f6fc;border-radius:14px;padding:10px}
+.mbtn{background:none;border:none;padding:2px;cursor:pointer}
+.mbtn:active{transform:scale(.94)}
+.traylbl{font-weight:700;margin-top:12px}
+.tray{min-height:70px;border:3px dashed #b8c4d4;border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#fffdf7}
+.bon{font-family:"Courier New",monospace;background:#fff;border:1px solid #ccc;box-shadow:2px 2px 0 #ddd;display:inline-block;padding:10px 16px;min-width:230px;text-align:left;font-size:.95rem}
+.bon b{display:block;text-align:center;margin-bottom:6px}.bon div{display:flex;justify-content:space-between;gap:20px}.bon hr{border:none;border-top:1px dashed #888}.bon small{display:block;text-align:center;margin-top:6px}
+.etiket{display:inline-flex;flex-direction:column;align-items:center;background:#fff8e8;border:2px solid #e2783a;border-radius:12px;padding:8px 20px;font-size:1.4rem}
+.etiket small{font-size:.8rem;color:#7a5a3a}
+.star{color:#e2783a}
+.cmpline span:first-child,.cmpline span:last-child{white-space:nowrap}
+table.gt{border-collapse:collapse;margin:8px 0;font-size:1.05rem}
+table.gt th{background:#9db52a;color:#fff;font-weight:600;border:2px solid #222;padding:4px 12px;min-width:34px}
+table.gt td{border:2px solid #222;padding:4px 12px;text-align:center;background:#fff;min-width:34px;height:30px}
+table.gt .sep{border-left:5px solid #111}
+table.gt th.lab,table.gt td.lab{background:none;border:none;color:#23303f;text-align:right;font-weight:700;padding-right:12px}
+table.gt th.lees{background:#e2783a}
+table.gt td.leesc{background:#fde3cf;font-weight:700}
+table.gt.conv2 td{min-width:42px}
+table.gt td.komma{border-right:5px solid #111}
+table.gt td.van{box-shadow:inset 0 -4px 0 #2f6fb5}
+.legend{font-size:.85rem;color:#5a6573}
+
+.klad{background:#eef4ff;border:2px dashed #9db4e3;border-radius:12px;padding:6px 12px;font-size:.85rem;margin:6px 0 4px;color:#2f4f8f}
+.note.n10000{background:#9fd3a6}.note{width:80px}
+.coin.ce{font-size:.7rem}
+.chain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:1.25rem}
+.chain .bol{display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:50px;border:2.5px solid #334;border-radius:50%;font-weight:700;padding:0 8px;background:#fff}
+.chain .bol.leeg{color:#aab}.chain .bol.vraag{border-color:#e2783a;color:#e2783a}
+.chain .pijl{font-weight:700;color:#2f6fb5}
+.bloem{display:inline-flex;align-items:center;gap:10px;font-size:1.6rem}
+.bloem .hart{display:inline-flex;align-items:center;justify-content:center;width:70px;height:70px;border-radius:50%;background:#fde3cf;border:3px solid #334;font-weight:700}
+.bloem .blad{border:3px solid #334;border-radius:40px;padding:8px 18px;background:#fff}
+.turfs{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.turfs>div{background:#fff;border:2px solid #ccd;border-radius:10px;padding:6px 12px;text-align:center;min-width:80px}
+.turf{font-family:monospace;font-size:1.4rem;letter-spacing:1px;margin-right:6px;position:relative;display:inline-block}
+.turf s{position:absolute;left:-4px;right:-4px;top:50%;border-top:2.5px solid #334;transform:rotate(-20deg)}
+table.hemd{border-collapse:collapse;margin:10px 0;font-size:1.15rem}
+table.hemd th{background:#9db52a;color:#fff;border:1.5px solid #555;width:38px;padding:3px}
+table.hemd td{border:1.5px solid #9aa6b5;width:38px;height:34px;text-align:center;background:#fff}
+table.hemd .opc{border:none!important;background:none!important;font-weight:700;text-align:right;padding-right:6px;width:20px}
+table.hemd tr.carry td{height:22px;font-size:.8rem;color:#d9473f;font-weight:700;background:#fffdf3}
+table.hemd tr.res td{border-top:3px solid #222;font-weight:700;background:#fde3cf}
+table.hemd tr.carry td{font-size:.72rem}
+table.code{border-collapse:collapse;margin:0 auto 10px}
+table.code th,table.code td{border:1.5px solid #9aa6b5;padding:3px 10px;text-align:center}
+table.code th{background:#eef2f7}
+.codex{letter-spacing:2px}
+.boom{display:inline-block;text-align:center;line-height:1.3}
+:root{--c1:#7a5bd6;--c2:#2f8f8a;--c3:#e0598b}
+.tile:hover{border-color:var(--c1)}
+.clk{display:inline-block;vertical-align:middle}
+.clocks{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;align-items:flex-end}
+.clocks .cl{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.9rem;color:#5a6573}
+.digi{display:inline-block;font-family:"Courier New",monospace;font-weight:700;background:#1f2a24;color:#7cf29a;border-radius:10px;padding:4px 14px;letter-spacing:2px;border:3px solid #9aa5a0;font-size:1.25em;line-height:1.3;white-space:nowrap}
+.big .digi{font-size:1.6em}
+.opts.clockopts{grid-template-columns:repeat(4,1fr)}
+@media(max-width:640px){.opts.clockopts{grid-template-columns:repeat(2,1fr)}}
+.opts.clockopts .opt{padding:8px 4px}
+.opts.clockopts .opt svg{width:100%;max-width:150px;height:auto}
+.dagdeel{display:inline-block;background:#fff3d6;border:2px solid #f0d08a;border-radius:10px;padding:2px 12px;font-weight:700;font-size:.95rem}
+.setclock{display:flex;justify-content:center;align-items:center;gap:6px;background:#1f2a24;border-radius:18px;padding:12px 18px;margin:8px auto;width:max-content;border:4px solid #9aa5a0}
+.setclock.good{border-color:var(--ok)}.setclock.bad{border-color:var(--no)}
+.setf{display:flex;flex-direction:column;align-items:center;gap:4px}
+.setv{font-family:"Courier New",monospace;font-weight:700;font-size:2.4rem;color:#7cf29a;min-width:2.2ch;text-align:center}
+.colon{font-family:"Courier New",monospace;font-size:2.4rem;color:#7cf29a;font-weight:700;margin-top:-4px}
+.sb{display:flex;gap:4px}
+.spin{font:inherit;font-size:.85rem;font-weight:700;background:#e9f2ef;border:2px solid #b9d3cb;border-radius:8px;padding:2px 8px;cursor:pointer;min-width:40px}
+.setl{font-size:.75rem;color:#cfe;}
+table.kal{border-collapse:collapse;margin:4px auto;font-size:.85rem;background:#fff}
+table.kal caption{font-weight:700;background:var(--c1);color:#fff;border-radius:8px 8px 0 0;padding:2px}
+table.kal th,table.kal td{width:30px;height:24px;text-align:center;border:1px solid #e3dcef}
+table.kal th{background:#f1ecfb}
+table.kal td.we{color:#b5476b}
+table.kal td.hl{background:#ffe08a;font-weight:700}
+.kals{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+table.gids{border-collapse:collapse;margin:6px auto;font-size:.95rem}
+table.gids caption{font-weight:700;padding:4px}
+table.gids td{border:1px solid #d6cfe6;padding:3px 12px}
+table.gids td:first-child{font-family:"Courier New",monospace;font-weight:700;background:#f1ecfb}
+.hop{font-family:inherit;line-height:1.9}
+.hop .digi{font-size:.95em}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ---------- hulpjes ---------- */
+const $=s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function MC(o){const opts=[o.correct];for(const w of o.wrong){if(opts.length>=(o.max||4))break;if(w!=null&&w!==''&&!opts.includes(w))opts.push(w);}const sh=o.noShuffle?opts:shuffle(opts);return {kind:'mc',prompt:o.prompt,visual:o.visual||'',options:sh,correct:sh.indexOf(o.correct),explain:o.explain||'',klad:o.klad};}
+function nOpts(c,cands,f=String){const out=[];const add=x=>{if(Number.isInteger(x)&&x>=0&&x!==c&&!out.includes(x))out.push(x);};shuffle(cands).forEach(add);let g=0;while(out.length<3&&g++<300)add(c+pick([1,-1,2,-2,5,-5,10,-10]));return {correct:f(c),wrong:out.slice(0,3).map(f)};}
+const pad=n=>String(n).padStart(2,'0');
+const norm=h=>((h%24)+24)%24;
+const h12=h=>(norm(h)%12)||12;
+
+/* ---------- klok ---------- */
+function digi(h,m,s){return `<span class="digi">${norm(h)}:${pad(m)}${s!=null?':'+pad(s):''}</span>`;}
+function clock(h,m,s,o={}){const sz=o.size||180;const sec=s==null?0:s;const ha=((h%12)+m/60+sec/3600)*30,ma=(m+sec/60)*6,sa=sec*6;
+  const P=(a,r)=>[100+r*Math.sin(a*Math.PI/180),100-r*Math.cos(a*Math.PI/180)].map(x=>x.toFixed(1));
+  let g='';
+  if(o.zone==='over')g+='<path d="M100 100 L100 12 A88 88 0 0 1 100 188 Z" fill="#d6f0de"/>';
+  if(o.zone==='voor')g+='<path d="M100 100 L100 188 A88 88 0 0 1 100 12 Z" fill="#d9e6fb"/>';
+  for(let i=0;i<60;i++){const [x1,y1]=P(i*6,86),[x2,y2]=P(i*6,i%5?81:74);g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#23303f" stroke-width="${i%5?1.2:2.6}"/>`;}
+  for(let n=1;n<=12;n++){const [x,y]=P(n*30,61);g+=`<text x="${x}" y="${(+y+6).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="700" fill="#23303f" font-family="Trebuchet MS,Verdana,sans-serif">${n}</text>`;}
+  const hand=(a,r,w,c)=>{const [x,y]=P(a,r),[bx,by]=P(a+180,r>60?12:8);return `<line x1="${bx}" y1="${by}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;};
+  g+=hand(ha,44,8,'#23303f')+hand(ma,72,5,'#23303f');if(s!=null)g+=hand(sa,80,2,'#d9473f');
+  g+='<circle cx="100" cy="100" r="6" fill="#23303f"/>';
+  return `<svg class="clk" viewBox="0 0 200 200" width="${sz}" height="${sz}"><circle cx="100" cy="100" r="92" fill="#fff" stroke="#23303f" stroke-width="5"/>${g}</svg>`;}
+const clocks=(...cs)=>`<div class="clocks">${cs.map(c=>`<div class="cl">${c}</div>`).join('')}</div>`;
+const DD=h=>{h=norm(h);return h<6?'’s nachts':h<12?'’s ochtends':h<18?'’s middags':'’s avonds';};
+const DDLIST=['’s nachts','’s ochtends','’s middags','’s avonds'];
+const dd=h=>`<span class="dagdeel">Het is ${DD(h)}.</span>`;
+function woord(h,m){h=norm(h);m=((m%60)+60)%60;const a=h12(h),b=h12(h+1);
+  if(m===0)return `${a} uur`;if(m===15)return `kwart over ${a}`;if(m===30)return `half ${b}`;if(m===45)return `kwart voor ${b}`;
+  return m<30?`${m} over ${a}`:`${60-m} voor ${b}`;}
+function woordUitleg(h,m){h=norm(h);if(m===0)return `De grote wijzer staat op 12: het is een heel uur. De kleine wijzer staat op ${h12(h)}: het is <b>${woord(h,m)}</b>.`;
+  if(m===30)return `De grote wijzer staat op 6: het is half. De kleine wijzer staat tussen ${h12(h)} en ${h12(h+1)}. Half betekent: een half uur vóór het volgende uur. Dus <b>${woord(h,m)}</b>.`;
+  if(m<30)return `De grote wijzer staat rechts (tussen 12 en 6): je telt <b>verder</b> van het uur dat voorbij is. Het is ${m===1?'1 minuut':m+' minuten'} <b>over</b> ${h12(h)}: <b>${woord(h,m)}</b>.`;
+  return `De grote wijzer staat links (tussen 6 en 12): je telt <b>af</b> naar het volgende uur. Nog ${60-m===1?'1 minuut':(60-m)+' minuten'} tot ${h12(h+1)} uur: <b>${woord(h,m)}</b>.`;}
+function digiUitleg(h,m){h=norm(h);const pm=h>=12;return `${h>12?`${h} − 12 = ${h-12}, dus `:''}${m===0?'':m===1?'1 minuut: minder dan 30, dus ‘over’ het uur. ':m<30?`${m} minuten: minder dan 30, dus ‘over’ het uur. `:m===30?'30 minuten: half. ':`${m} minuten: meer dan 30, dus ‘voor’ het volgende uur (60 − ${m} = ${60-m}). `}Het is <b>${woord(h,m)} ${DD(h)}</b>.`;}
+/* foute tijdstippen die kinderen vaak lezen */
+function foutTijden(h,m,o={}){const c=[[h+1,m],[h-1,m]];if(m%30)c.push([h,60-m],[h-1,60-m],[h+1,60-m]);if(m===30)c.push([h-1,30]);
+  if(o.swap&&m%5===0){const hh=(m/5)||12;c.push([h<12?hh%12:hh%12+12,(h%12)*5]);}if(o.pm)c.push([h+12,m]);return c;}
+function tSet(h,m,cands,f,fill){const c=f(h,m);const out=[];for(const [a,b] of shuffle(cands)){const x=f(a,b);if(x!==c&&!out.includes(x))out.push(x);}let g=0;while(out.length<3&&g++<200){const x=f(...fill());if(x!==c&&!out.includes(x))out.push(x);}return {correct:c,wrong:out.slice(0,3)};}
+const mins=t=>((t%1440)+1440)%1440;
+const dT=t=>digi(Math.floor(mins(t)/60),mins(t)%60);
+function duurStr(t){const H=Math.floor(t/60),M=t%60;const ms=M===1?'1 minuut':`${M} minuten`;if(H===0)return ms;return M?`${H} uur en ${ms}`:`${H} uur`;}
+function hop(a,b){if(Math.floor(a/60)===Math.floor(b/60)||b-a<60&&a%60===0)return `Van ${dT(a)} tot ${dT(b)}: + ${b-a} min.<br>Tijdsduur: <b>${duurStr(b-a)}</b>.`;
+  const L=[];let m1=0,cur=a;if(a%60){m1=60-a%60;cur=a+m1;L.push(`Van ${dT(a)} tot ${dT(cur)}: + ${m1} min. (spring naar het volgende uur)`);}
+  const H=Math.floor((b-cur)/60);const hEnd=cur+H*60;if(H)L.push(`Van ${dT(cur)} tot ${dT(hEnd)}: + ${H} uur`);const m2=b-hEnd;if(m2)L.push(`Van ${dT(hEnd)} tot ${dT(b)}: + ${m2} min.`);
+  const tot=m1+m2;const mm=m1&&m2?`${m1} + ${m2} = ${tot} minuten`:`${tot} minuten`;let sam=H?`Samen: ${H} uur${tot?` en ${mm}`:''}`:`Samen: ${mm}`;
+  if(tot>=60)sam+=`.<br>${tot} minuten = 1 uur${tot>60?` en ${duurStr(tot-60)}`:''}`;L.push(sam+'.');L.push(`Tijdsduur: <b>${duurStr(b-a)}</b>.`);return `<div class="hop">${L.join('<br>')}</div>`;}
+function duurOpts(t){const a=[t+10,t-10,t+60,t-60,t+5,t-5,t+20,t-20,t+30].filter(x=>x>0);const o=nOpts(t,a,x=>String(x));const w=o.wrong.map(Number).filter(x=>x>0);while(w.length<3){const x=t+pick([15,25,-15,40,-25]);if(x>0&&x!==t&&!w.includes(x))w.push(x);}return {correct:duurStr(t),wrong:w.map(duurStr)};}
+
+/* ---------- kalender ---------- */
+const MND=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const DAG=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
+const dim=(y,mo)=>new Date(y,mo+1,0).getDate();
+const wd=(y,mo,d)=>(new Date(y,mo,d).getDay()+6)%7;
+const rang=n=>(n===1||n===8||n>=20)?n+'ste':n+'de';
+const Y=2027;
+function kal(y,mo){const f=wd(y,mo,1),n=dim(y,mo);let r='<tr>',c=0;for(let i=0;i<f;i++){r+='<td></td>';c++;}
+  for(let d=1;d<=n;d++){r+=`<td class="${c%7>4?'we':''}">${d}</td>`;c++;if(c%7===0&&d<n)r+='</tr><tr>';}while(c%7){r+='<td></td>';c++;}
+  return `<table class="kal"><caption>${MND[mo]} ${y}</caption><tr>${['M','D','W','D','V','Z','Z'].map(x=>`<th>${x}</th>`).join('')}</tr>${r}</tr></table>`;}
+const dlang=(d,mo,y)=>`${d} ${MND[mo]}${y?' '+y:''}`;
+const dkort=(d,mo,y)=>`${pad(d)}.${pad(mo+1)}.${y}`;
+const ddiff=(y1,m1,d1,y2,m2,d2)=>Math.round((Date.UTC(y2,m2,d2)-Date.UTC(y1,m1,d1))/864e5);
+
+function c1(){if(Math.random()<.5){const mo=rnd(0,11);return MC({prompt:`Welke maand is de <b>${rang(mo+1)}</b> maand van het jaar?`,correct:MND[mo],wrong:shuffle([MND[(mo+1)%12],MND[(mo+11)%12],MND[(mo+2)%12],MND[(mo+10)%12]]),explain:`Tel de maanden: ${MND.slice(0,mo+1).map((x,i)=>`${i+1} ${x}`).join(', ')}.`});}
+  const mo=rnd(0,11);return MC({prompt:`De hoeveelste maand van het jaar is <b>${MND[mo]}</b>?`,...nOpts(mo+1,[mo,mo+2,mo+3,mo-1].filter(x=>x>=1&&x<=12),x=>`de ${rang(x)} maand`),explain:`Tel de maanden: ${MND.slice(0,mo+1).map((x,i)=>`${i+1} ${x}`).join(', ')}. ${MND[mo]} is maand ${mo+1}.`});}
+const KNOK='Tel op je knokkels! Een knokkel = 31 dagen, een kuiltje = 30 dagen. Februari is de uitzondering: 28 dagen, of 29 dagen in een schrikkeljaar.<br>31 dagen: januari, maart, mei, juli, augustus, oktober, december.<br>30 dagen: april, juni, september, november.';
+function c2(){const mo=rnd(0,11);const y=mo===1?pick([2027,2028]):null;const n=dim(y||Y,mo);
+  return MC({prompt:`Hoeveel dagen telt <b>${MND[mo]}${y?' '+y:''}</b>?`,correct:n+' dagen',wrong:['28 dagen','29 dagen','30 dagen','31 dagen'].filter(x=>x!==n+' dagen'),max:4,explain:KNOK+(y?`<br>${y} ${y%4===0?'is':'is geen'} schrikkeljaar (${y} : 4 ${y%4===0?'gaat juist':'gaat niet juist'}).`:'')});}
+const WEET=[['Een jaar telt … maanden.','12','10','24','52'],['Een jaar telt … weken.','52','12','48','100'],['Een gewoon jaar telt … dagen.','365','366','360','300'],['Een schrikkeljaar telt … dagen.','366','365','364','400'],
+  ['Een eeuw is … jaar.','100','10','1 000','50'],['Hoe vaak is het een schrikkeljaar?','om de 4 jaar','elk jaar','om de 2 jaar','om de 10 jaar'],['In een schrikkeljaar telt februari … dagen.','29','28','30','31'],
+  ['Een week telt … dagen.','7','5','10','14'],['Welke maand heeft soms 28 en soms 29 dagen?','februari','januari','juni','december'],['Is 2028 een schrikkeljaar?','ja, want 2028 : 4 gaat juist','nee','alleen in februari','ja, want het eindigt op 8']];
+function c3(){const w=pick(WEET);return MC({prompt:w[0],correct:w[1],wrong:w.slice(2),explain:'1 jaar = 12 maanden = 52 weken = 365 dagen (of 366 in een schrikkeljaar).<br>Om de 4 jaar is het een schrikkeljaar: dan telt februari 29 dagen.<br>1 eeuw = 100 jaar.'});}
+function c4(){const mo=rnd(0,11),d=rnd(1,dim(Y,mo)),y=pick([2026,2027,2028]);if(Math.random()<.5){
+    const w=[`${pad(mo+1)}.${pad(d)}.${y}`,dkort(d,(mo+1)%12,y),dkort(d,(mo+11)%12,y)];
+    return MC({prompt:`Hoe schrijf je <b>${dlang(d,mo,y)}</b> verkort?`,correct:dkort(d,mo,y),wrong:w.filter(x=>x!==dkort(d,mo,y)),explain:`Eerst de dag, dan het nummer van de maand, dan het jaar. ${MND[mo]} is maand ${mo+1}.<br>${dlang(d,mo,y)} = <b>${dkort(d,mo,y)}</b>`});}
+  const w=[dlang(d,(mo+1)%12,y),dlang(d,(mo+11)%12,y),d<=12&&d-1!==mo?dlang(mo+1,d-1,y):dlang(d,(mo+2)%12,y)];
+  return MC({prompt:`Welke datum is <b>${dkort(d,mo,y)}</b>?`,correct:dlang(d,mo,y),wrong:w,explain:`Eerst staat de dag (${d}), dan het nummer van de maand (${mo+1} = ${MND[mo]}), dan het jaar.<br>${dkort(d,mo,y)} = <b>${dlang(d,mo,y)}</b>`});}
+function c5(){const mo=rnd(0,11),d=rnd(1,dim(Y,mo));const w=wd(Y,mo,d);
+  return MC({prompt:`Kijk op de kalender. Welke dag is het op <b>${dlang(d,mo,Y)}</b>?`,visual:kal(Y,mo),correct:DAG[w],wrong:[DAG[(w+1)%7],DAG[(w+6)%7],DAG[(w+2)%7],DAG[(w+5)%7]],explain:`Zoek ${d} in de kalender en kijk bovenaan de kolom: ${['M','D','W','D','V','Z','Z'][w]} = <b>${DAG[w]}</b>.<br>Let op: er zijn 2 keer een D (dinsdag en donderdag) en 2 keer een Z (zaterdag en zondag).`});}
+function c6(){const mo=rnd(0,11),w=rnd(0,6);let n=0;for(let d=1;d<=dim(Y,mo);d++)if(wd(Y,mo,d)===w)n++;
+  return MC({prompt:`Kijk op de kalender. Hoeveel <b>${DAG[w]}en</b> telt ${MND[mo]} ${Y}?`,visual:kal(Y,mo),correct:String(n),wrong:['3','4','5','6'],noShuffle:false,explain:`Kijk in de kolom van ${DAG[w]} (${['M','D','W','D','V','Z','Z'][w]}) en tel de getallen: ${[...Array(dim(Y,mo)).keys()].map(i=>i+1).filter(d=>wd(Y,mo,d)===w).join(', ')}. Dat zijn er <b>${n}</b>.`});}
+const FEEST=[[11,25,'Kerstmis'],[11,6,'Sinterklaas'],[1,14,'Valentijn'],[9,31,'Halloween'],[0,1,'Nieuwjaar'],[6,21,'de nationale feestdag']];
+function c7(){let mo2,d2,naam;if(Math.random()<.5){[mo2,d2,naam]=pick(FEEST);}else{mo2=rnd(0,11);d2=rnd(1,dim(Y,mo2));naam='je verjaardag';}
+  const back=rnd(3,24);const t=new Date(Date.UTC(Y,mo2,d2-back));const mo1=t.getUTCMonth(),d1=t.getUTCDate();const n=back;
+  const ex=mo1===mo2?`${d2} − ${d1} = <b>${n}</b>. Je moet nog ${n} keer slapen.`:`${MND[mo1]} telt ${dim(t.getUTCFullYear(),mo1)} dagen. Tot ${dim(t.getUTCFullYear(),mo1)} ${MND[mo1]}: ${dim(t.getUTCFullYear(),mo1)} − ${d1} = ${dim(t.getUTCFullYear(),mo1)-d1} keer slapen.<br>Dan nog ${d2} keer slapen tot ${d2} ${MND[mo2]}.<br>Samen: ${dim(t.getUTCFullYear(),mo1)-d1} + ${d2} = <b>${n}</b>.`;
+  return MC({prompt:`Vandaag is het <b>${dlang(d1,mo1)}</b>. Op ${dlang(d2,mo2)} is het ${naam}. Hoeveel keer moet je nog slapen?`,...nOpts(n,[n+1,n-1,n+2,n-2,n+10]),explain:ex,klad:true});}
+function c8(){const mo1=rnd(0,8),d1=rnd(1,28),k=rnd(1,4),e=rnd(2,25);const mk=mo1+k;const end=new Date(Date.UTC(Y,mk,d1+e));const mo2=end.getUTCMonth(),d2=end.getUTCDate();if(end.getUTCFullYear()!==Y)return c8();
+  const S=(kk,ee)=>`${kk} ${kk===1?'maand':'maanden'} en ${ee} ${ee===1?'dag':'dagen'}`;
+  if(Math.random()<.5)return MC({prompt:`Een cursus begint op <b>${dlang(d1,mo1)}</b> en eindigt op <b>${dlang(d2,mo2)}</b>. Hoelang duurt de cursus?`,correct:S(k,e),wrong:shuffle([S(k+1,e),S(k,e+1),S(k-1>0?k-1:k+2,e),S(k,Math.abs(d2-d1)===e?e+2:Math.abs(d2-d1))]),
+    explain:`Spring eerst per maand: van ${dlang(d1,mo1)} tot ${dlang(d1,mk%12)} = ${k} ${k===1?'maand':'maanden'}.<br>Tel dan de dagen: van ${dlang(d1,mk%12)} tot ${dlang(d2,mo2)} = ${e} dagen.<br>Samen: <b>${S(k,e)}</b>.`,klad:true});
+  const wr=[dlang(d2,(mo2+1)%12),dlang(d2,(mo2+11)%12),dlang(d2+1<=dim(Y,mo2)?d2+1:d2-2,mo2),dlang(d1,mo2)].filter(x=>x!==dlang(d2,mo2));
+  return MC({prompt:`Ridder Rowan vertrekt op <b>${dlang(d1,mo1)}</b>. ${S(k,e)} later komt hij terug. Op welke datum is dat?`,correct:dlang(d2,mo2),wrong:wr,explain:`Spring eerst ${k} ${k===1?'maand':'maanden'} verder: ${dlang(d1,mo1)} → ${dlang(d1,mk%12)}.<br>Tel er dan ${e} dagen bij: → <b>${dlang(d2,mo2)}</b>.`,klad:true});}
+
+/* ---------- les 2: tot op het uur ---------- */
+const rH=()=>rnd(0,23);
+function u1(){const h=rH();const ex=h===0?'Om middernacht begint een nieuwe dag: de cijferklok toont <b>0:00</b>.':h<12?`Voor de middag lees je het uur gewoon af: <b>${h}:00</b>.`:h===12?'Om 12 uur ’s middags toont de cijferklok <b>12:00</b>.':`Na de middag tel je er 12 bij: ${h-12} + 12 = ${h} → <b>${h}:00</b>.`;
+  return MC({prompt:`${dd(h)} Welke cijferklok hoort bij deze wijzerklok?`,visual:clocks(clock(h,0)),...tSet(h,0,[[h+12,0],[h+1,0],[h-1,0],[h+13,0],[h+11,0]],(a,b)=>digi(a,b),()=>[rH(),0]),explain:ex});}
+function u2(){const h=rH();const c=`${h12(h)} uur ${DD(h)}`;const w=DDLIST.filter(x=>x!==DD(h)).map(x=>`${h12(h)} uur ${x}`);if(h>=12)w.push(`${h%10||10} uur ${DD(h)}`);
+  return MC({prompt:'Hoe laat is het? Kies ook het juiste dagdeel.',visual:`<div class="big">${digi(h,0)}</div>`,correct:c,wrong:shuffle(w),explain:`${h>12?`${h} − 12 = ${h-12}. `:''}Het is <b>${c}</b>.<br>0 tot 6 uur = ’s nachts, 6 tot 12 uur = ’s ochtends, 12 tot 18 uur = ’s middags, 18 tot 24 uur = ’s avonds.`});}
+function mkMatch(n,gen,show){const seen=new Set(),pairs=[];let g=0;while(pairs.length<n&&g++<200){const [h,m,s]=gen();const k=`${h%12}:${m}`;if(seen.has(k))continue;seen.add(k);pairs.push([clock(h,m,s,{size:96}),digi(h,m,s)]);}
+  return {kind:'match',pairs,prompt:'Verbind de klokjes die hetzelfde tijdstip aangeven.',explain:'Kijk eerst naar de grote wijzer (minuten), dan naar de kleine wijzer (uren). Na de middag tel je 12 bij het uur.'};}
+const u3=()=>mkMatch(4,()=>[rH(),0]);
+function u4(){const hs=shuffle([...Array(24).keys()]).slice(0,4);const ms=hs.map(()=>pick([0,0,15,30,45]));
+  return {kind:'order',items:hs.map((h,i)=>({h:digi(h,ms[i]),v:h*60+ms[i]})),desc:false,prompt:'Zet de tijdstippen in de juiste volgorde: <b>van vroeg naar laat</b>.',explain:'De dag begint om 0:00 (middernacht). Hoe groter het uur, hoe later op de dag. 23:00 is laat op de avond.'};}
+function setQ(h,m,s){return {kind:'set',h:norm(h),m,s,prompt:`${dd(h)} Zet de cijferklok juist.`,visual:clocks(clock(h,m,s)),explain:`${s!=null?`• Welk uur is voorbij? ${h12(h)}<br>• Hoeveel minuten zijn er voorbij sinds dat uur? ${m}<br>• Hoeveel seconden duidt de rode wijzer aan? ${s}<br>`:woordUitleg(h,m)+'<br>'}${norm(h)>=12?`Na de middag tel je 12 bij het uur: ${h12(h)===12?'12 uur ’s middags is 12':`${h12(h)} + 12 = ${norm(h)}`}.<br>`:''}De cijferklok toont <b>${digi(h,m,s)}</b>.`};}
+const u5=()=>setQ(rH(),0);
+
+/* ---------- les 3: uur, halfuur, kwartier ---------- */
+const rK=()=>pick([0,15,30,45]);
+function wijzerWoord(h,m,extra=''){return MC({prompt:'Hoe laat is het op de wijzerklok?'+extra,visual:clocks(clock(h,m)),...tSet(h,m,foutTijden(h,m,{swap:true}),woord,()=>[rH(),m]),explain:woordUitleg(h,m)});}
+function digiWoord(h,m){const c=`${woord(h,m)} ${DD(h)}`;const cand=[...foutTijden(h,m).map(([a,b])=>`${woord(a,b)} ${DD(h)}`),...DDLIST.filter(x=>x!==DD(h)).map(x=>`${woord(h,m)} ${x}`)];
+  return MC({prompt:'Hoe laat is het? Kies ook het juiste dagdeel.',visual:`<div class="big">${digi(h,m)}</div>`,correct:c,wrong:shuffle(cand),explain:digiUitleg(h,m)});}
+function woordDigi(h,m){return MC({prompt:`Het is <b>${woord(h,m)} ${DD(h)}</b>. Welke cijferklok past?`,...tSet(h,m,[...foutTijden(h,m),[h+12,m],[h-12,m]],(a,b)=>digi(a,b),()=>[h+pick([1,-1,12]),pick([0,15,30,45])]),explain:`${m===30?`Half ${h12(h+1)} is een half uur vóór ${h12(h+1)} uur: ${h12(h)}:30. `:m===45?`Kwart voor ${h12(h+1)} is 15 minuten vóór ${h12(h+1)} uur: ${h12(h)}:45. `:m>30?`${60-m} voor ${h12(h+1)} = 60 − ${60-m} = ${m} minuten na ${h12(h)} uur. `:''}${norm(h)>=12?`${DD(h)}: tel 12 bij het uur. `:''}→ <b>${digi(h,m)}</b>`});}
+const k1=()=>wijzerWoord(rH(),rK()),k2=()=>digiWoord(rH(),rK()),k3=()=>woordDigi(rH(),rK()),k4=()=>mkMatch(4,()=>[rH(),rK()]),k5=()=>setQ(rH(),rK());
+function k6(){const h=rH(),m=rK();const o=['een heel uur','kwart over','half','kwart voor'];const c=o[[0,15,30,45].indexOf(m)];
+  const q=MC({prompt:'Wat voor tijdstip is dit?',visual:clocks(clock(h,m)),correct:c,wrong:o,explain:'Kijk naar de grote wijzer:<br>op de 12 = een heel uur · op de 3 = kwart over · op de 6 = half · op de 9 = kwart voor.<br>Hier: <b>'+woord(h,m)+'</b>.'});q.options=o;q.correct=o.indexOf(c);return q;}
+
+/* ---------- les 4: tot op 5 minuten ---------- */
+const r5=(noHalf)=>{let m;do{m=rnd(0,11)*5;}while(noHalf&&(m===0||m===30));return m;};
+function f1(){const h=rH(),m=r5(true);const o=m<30?'over het uur':'voor het uur';const or=['over het uur','voor het uur'];
+  const q=MC({prompt:'Kijk naar de grote wijzer. Is het <b>over</b> of <b>voor</b> het uur?',visual:clocks(clock(h,m)),correct:o,wrong:or,explain:`Grote wijzer rechts (tussen 12 en 6) = <b>over</b> het uur. Grote wijzer links (tussen 6 en 12) = <b>voor</b> het uur.${clocks(clock(h,m,null,{zone:m<30?'over':'voor',size:120}))}Het is <b>${woord(h,m)}</b>.`});q.options=or;q.correct=or.indexOf(o);return q;}
+function f3(){const h=rH(),m=r5(true);const o=m<30?'over het uur':'voor het uur';const q=MC({prompt:'Is het <b>over</b> of <b>voor</b> het uur?',visual:`<div class="big">${digi(h,m)}</div>`,correct:o,wrong:[o==='over het uur'?'voor het uur':'over het uur'],explain:m<30?`${m} minuten is minder dan 30: je telt verder van het voorbije uur. <b>Over</b> het uur: ${woord(h,m)}.`:`${m} minuten is meer dan 30: je telt af naar het volgende uur (60 − ${m} = ${60-m}). <b>Voor</b> het uur: ${woord(h,m)}.`});const or=['over het uur','voor het uur'];q.options=or;q.correct=or.indexOf(o);return q;}
+function klokKiezen(h,m,s){const c=[...foutTijden(h,m,{swap:true}),[h,(m+5)%60]];const t=tSet(h,m,c,(a,b)=>clock(a,b,null,{size:130}),()=>[h+pick([1,-1,2]),m]);
+  return MC({prompt:`Welke wijzerklok toont <b>${woord(h,m)}</b>?`,correct:t.correct,wrong:t.wrong,explain:woordUitleg(h,m)});}
+const f2=()=>wijzerWoord(rH(),r5()),f4=()=>digiWoord(rH(),r5()),f5=()=>woordDigi(rH(),r5()),f6=()=>setQ(rH(),r5()),f7=()=>klokKiezen(rH(),r5(true));
+
+/* ---------- les 5: tot op 1 minuut ---------- */
+const r1=()=>{let m;do{m=rnd(1,59);}while(m%15===0);return m;};
+function v1(){const h=rH(),m=r1();return MC({prompt:'Hoe laat is het op de wijzerklok? Tel de minuutstreepjes.',visual:clocks(clock(h,m)),...tSet(h,m,[...foutTijden(h,m),[h,m+1],[h,m-1],[h,m+5]],woord,()=>[h,r1()]),explain:woordUitleg(h,m)+'<br>Tip: tel per 5 tot het dichtstbijzijnde cijfer, en tel dan de streepjes één per één.'});}
+const v2=()=>digiWoord(rH(),r1()),v3=()=>woordDigi(rH(),r1()),v4=()=>setQ(rH(),r1()),v5=()=>klokKiezen(rH(),r1());
+function v6(){const h=rH(),m=r1(),n=rnd(3,25);const t=h*60+m+n;const H=Math.floor(t/60),M=t%60;const wie=pick([['de haan','kraait'],['de bus','komt'],['de film','begint'],['de bel','gaat']]);
+  return MC({prompt:`Het is <b>${woord(h,m)}</b>. Nog ${n} minuten en ${wie[0]} ${wie[1]}. Hoe laat is dat?`,...tSet(H,M,[...foutTijden(H,M),[h,m-n],[H,M+10],[H,M-10]],woord,()=>[H,r1()]),explain:`${woord(h,m)} = ${h12(h)}:${pad(m)}. ${m} + ${n} = ${m+n} minuten${m+n>=60?` = 1 uur${m+n>60?` en ${duurStr(m+n-60)}`:''}`:''}.<br>→ ${h12(H)}:${pad(M)} = <b>${woord(H,M)}</b>.`,klad:true});}
+
+/* ---------- les 6: tijdsduur ---------- */
+function d1(){const a=rnd(6*60,21*60);const t=rnd(5,55);const b=a+t;return MC({prompt:'Bereken de tijdsduur.',visual:`<div class="big">${dT(a)} ➜ ${dT(b)}</div>`,...duurOpts(t),explain:hop(a,b),klad:true});}
+function d2(){const a=rnd(6*60,18*60);const t=rnd(61,330);const b=a+t;const w=pick([['Hoelang stond ik in de file?'],['Hoelang zat de taart in de oven?'],['Hoelang heb ik gewerkt?'],['Hoelang duurde de wandeling?']]);
+  return MC({prompt:`${w[0]} Bereken de tijdsduur.`,visual:`<div class="big">${dT(a)} ➜ ${dT(b)}</div>`,...duurOpts(t),explain:hop(a,b),klad:true});}
+function d3(){const pm=Math.random()<.5;const a=(pm?12:0)*60+rnd(0,9*60)+(pm?0:3*60);const t=rnd(2,40)*5+(Math.random()<.4?rnd(1,4):0);const b=a+t;if(b>=(pm?24:12)*60)return d3();
+  return MC({prompt:`<span class="dagdeel">Het is ${pm?'na':'voor'} de middag.</span> Hoeveel tijd zit er tussen de twee klokken?`,visual:clocks(clock(Math.floor(a/60),a%60),'➜',clock(Math.floor(b/60),b%60)),...duurOpts(t),explain:`Stel eerst de cijferklokjes in: ${dT(a)} en ${dT(b)}.<br>`+hop(a,b),klad:true});}
+const TV=[['Karrewiet',[10,12,15]],['Jeugdjournaal',[10,15]],['Tekenfilm',[20,22,25]],['Natuurdocumentaire',[40,45,50]],['Kinderquiz',[25,30,35]],['Muziekclip',[3,4,5]],['Weerbericht',[5,7,8]],['Sportflash',[6,8,10]],['Kookprogramma',[20,25,30]],['Dierenprogramma',[27,30,35]],['Knutselshow',[15,18,20]]];
+const UIT=[['Onthaal',[15,20,25]],['Bezoek aan de zoo',[90,105,120]],['Picknick',[30,40,45]],['Boottocht',[45,50,60]],['Bezoek aan het museum',[55,65,75]],['Speeltuin',[25,35,40]],['Workshop',[50,55,65]],['IJsje eten',[15,20,25]],['Stadswandeling',[40,45,70]]];
+function rooster(kind){for(let g=0;g<100;g++){const src=kind==='tv'?TV:UIT;const its=kind==='tv'?shuffle(src).slice(0,6):[UIT[0],...shuffle(UIT.slice(1)).slice(0,5)];let t=kind==='tv'?rnd(34,38)*30+pick([0,5,10]):rnd(18,19)*30;
+    const rows=its.map(([n,ds])=>{const d=pick(ds);const r={n,s:t,d};t+=d;return r;});rows.push({n:kind==='tv'?'Film':'Terug naar school',s:t,d:null});
+    const durs=rows.slice(0,-1).map(r=>r.d);if(new Set(durs).size<durs.length)continue;return rows;}return null;}
+function d4(kind){kind=kind||pick(['tv','uit']);const rows=rooster(kind);if(!rows)return d4(kind);const real=rows.slice(0,-1);
+  const tab=`<table class="gids"><caption>${kind==='tv'?'Tv-gids woensdag':'Schooluitstap naar Antwerpen'}</caption>${rows.map(r=>`<tr><td>${Math.floor(r.s/60)}:${pad(r.s%60)}</td><td>${r.n}</td></tr>`).join('')}</table>`;
+  const v=rnd(0,4);const names=rows.map(r=>r.n);const wr=c=>shuffle(names.filter(x=>x!==c));const wr2=c=>shuffle(real.map(r=>r.n).filter(x=>x!==c));
+  if(v===0){const r=pick(real);return MC({prompt:`Hoelang duurt <b>${r.n}</b>?`,visual:tab,...duurOpts(r.d),explain:`${r.n} begint om ${dT(r.s)}. Het volgende begint om ${dT(r.s+r.d)}.<br>`+hop(r.s,r.s+r.d),klad:true});}
+  if(v===1){const r=pick(rows);return MC({prompt:`Wat begint er om <b>${woord(Math.floor(r.s/60),r.s%60)}</b>?`,visual:tab,correct:r.n,wrong:wr(r.n),explain:`${woord(Math.floor(r.s/60),r.s%60)} ${Math.floor(r.s/60)>=12?'na de middag ':''}= ${dT(r.s)}. Dan begint <b>${r.n}</b>.`});}
+  if(v===2){const r=pick(real);return MC({prompt:`Wat duurt precies <b>${duurStr(r.d)}</b>?`,visual:tab,correct:r.n,wrong:wr2(r.n),explain:`Bereken voor elk onderdeel hoelang het duurt:<br>${real.map(x=>`${x.n}: ${duurStr(x.d)}`).join('<br>')}<br>Het antwoord is <b>${r.n}</b>.`,klad:true});}
+  if(v===3){const sm=Math.random()<.5;const r=real.reduce((a,b)=>sm?(b.d<a.d?b:a):(b.d>a.d?b:a));return MC({prompt:`Wat duurt het <b>${sm?'kortst':'langst'}</b>?`,visual:tab,correct:r.n,wrong:wr2(r.n),explain:`${real.map(x=>`${x.n}: ${duurStr(x.d)}`).join('<br>')}<br>Het ${sm?'kortst':'langst'} duurt <b>${r.n}</b>.`,klad:true});}
+  const r=pick(real.filter(x=>x.d>=5));const t=r.s+rnd(1,r.d-1);return MC({prompt:`${kind==='tv'?'Lowie zet de tv aan':'Juf Yenthe kijkt op haar horloge'} om <b>${woord(Math.floor(t/60),t%60)}</b>. Wat is er dan bezig?`,visual:tab,correct:r.n,wrong:wr(r.n),explain:`${woord(Math.floor(t/60),t%60)} = ${dT(t)}. Dat ligt tussen ${dT(r.s)} en ${dT(r.s+r.d)}: dan is <b>${r.n}</b> bezig.`});}
+const ACT=[['De film',[14*60,20*60+30],[85,150]],['De voetbalmatch',[14*60,20*60],[95,110]],['De les zwemmen',[8*60+30,17*60],[30,60]],['Het verjaardagsfeest',[13*60,16*60],[120,180]],['Het toneel',[14*60,20*60],[60,140]]];
+function d5(){const [act,[lo,hi],[dl,dh]]=pick(ACT);const a=rnd(lo,hi);const t=rnd(dl,dh);const b=a+t;
+  return MC({prompt:`${act} begint om ${dT(a)} en duurt <b>${duurStr(t)}</b>. Hoe laat is ${act[0].toLowerCase()+act.slice(1)} gedaan?`,...tSet(Math.floor(b/60),b%60,[[Math.floor(b/60)+1,b%60],[Math.floor(b/60)-1,b%60],[Math.floor(b/60),(b%60+10)%60],[Math.floor(b/60),(b%60+50)%60]],(x,y)=>digi(x,y),()=>[Math.floor(b/60),rnd(0,59)]),
+    explain:`${dT(a)} + ${duurStr(t)}:<br>${t>=60?`${dT(a)} + ${Math.floor(t/60)} uur = ${dT(a+Math.floor(t/60)*60)}<br>`:''}${t%60?`${dT(a+Math.floor(t/60)*60)} + ${t%60} min. = <b>${dT(b)}</b>`:`→ <b>${dT(b)}</b>`}`,klad:true});}
+
+/* ---------- les 7: seconden ---------- */
+function s1(){let h,m,s;do{h=rH();m=rnd(0,59);s=rnd(1,59);}while(new Set([h,m,s]).size<3);const p=rnd(0,2);const val=[h,m,s][p];
+  const q=MC({prompt:`Wat betekent het getal <b>${p?pad(val):val}</b> op deze cijferklok?`,visual:`<div class="big">${digi(h,m,s)}</div>`,correct:['uren','minuten','seconden'][p],wrong:['uren','minuten','seconden'],explain:`Op een cijferklok staan eerst de <b>uren</b>, dan de <b>minuten</b>, dan de <b>seconden</b>.<br>${digi(h,m,s)} = ${norm(h)} uur ${m} minuten ${s} seconden.`});const o=['uren','minuten','seconden'];q.options=o;q.correct=p;return q;}
+const SW=[['1 minuut = … seconden','60',['100','10','30']],['1 uur = … minuten','60',['100','24','30']],['1 dag = … uur','24',['12','60','7']],['2 minuten = … seconden','120',['200','60','100']],['3 minuten = … seconden','180',['300','90','120']],
+  ['een kwartier = … minuten','15',['25','4','45']],['een half uur = … minuten','30',['50','60','15']],['90 seconden = …','1 minuut en 30 seconden',['9 minuten','1 minuut en 90 seconden','90 minuten']],['een halve minuut = … seconden','30',['50','5','15']],['120 minuten = … uur','2',['12','1','20']]];
+function s2(){const w=pick(SW);return MC({prompt:w[0],correct:w[1],wrong:w[2],explain:'1 minuut = 60 seconden<br>1 uur = 60 minuten<br>1 dag = 24 uur<br>een kwartier = 15 minuten, een half uur = 30 minuten'});}
+function s3(){let h,m,s;do{h=rH();m=rnd(0,59);s=rnd(1,59);}while(m===s);const f=(a,b,c)=>`${a} uur ${b} ${b===1?'minuut':'minuten'} ${c} ${c===1?'seconde':'seconden'}`;
+  return MC({prompt:'Hoe zeg je het?',visual:`<div class="big">${digi(h,m,s)}</div>`,correct:f(norm(h),m,s),wrong:shuffle([f(norm(h),s,m),f(m<24?m:norm(h+1),norm(h),s),f(norm(h),m,(s+10)%60),f(norm(h)+1,m,s)]),explain:`Eerst de uren (${norm(h)}), dan de minuten (${m}), dan de seconden (${s}): <b>${f(norm(h),m,s)}</b>.`});}
+function s4b(){const h=rH(),m=rnd(0,59),s=rnd(1,59);const opts=[[m,s],[s,m],[m,(s+5)%60],[(m+1)%60,s]];const seen=new Set();const out=[];for(const [a,b] of opts){const k=a+':'+b;if(!seen.has(k)){seen.add(k);out.push(digi(h,a,b));}}
+  return MC({prompt:`${dd(h)} Welke cijferklok toont deze tijd? De <span style="color:#d9473f;font-weight:700">rode wijzer</span> is de secondewijzer.`,visual:clocks(clock(h,m,s)),correct:out[0],wrong:out.slice(1).concat([digi(h+12,m,s),digi(h,m,Math.round(s/5)||1)]),explain:`Doe het zo:<br>• Welk uur is voorbij? ${h12(h)}${norm(h)>=12?` (${DD(h)}: ${h12(h)===12?'12':h12(h)+' + 12 = '+norm(h)})`:''}<br>• Hoeveel minuten zijn er voorbij sinds dat uur? ${m}<br>• Hoeveel seconden duidt de rode wijzer aan? ${s}<br>→ <b>${digi(h,m,s)}</b>`});}
+function s5(){const h=rH(),m=rnd(0,59),s=rnd(1,59);const same=Math.random()<.5;let [a,b,c]=[h,m,s];if(!same){const k=rnd(0,2);if(k===0)c=(s+pick([5,10,15,-5,-10]))%60;else if(k===1)b=(m+pick([1,5,-1,-5]))%60;else[b,c]=[s,m];if(b<0)b+=60;if(c<0)c+=60;if(b===m&&c===s)c=(c+7)%60;}
+  const q=MC({prompt:`${dd(h)} Geven de wijzerklok en de cijferklok dezelfde tijd aan?`,visual:clocks(clock(h,m,s,{size:150}),`<div class="big">${digi(a,b,c)}</div>`),correct:same?'ja, dezelfde tijd':'nee, niet dezelfde tijd',wrong:[same?'nee, niet dezelfde tijd':'ja, dezelfde tijd'],explain:`De wijzerklok toont ${digi(h,m,s)}.${same?' Dat is <b>dezelfde</b> tijd.':` De cijferklok toont ${digi(a,b,c)}: dat is <b>niet</b> dezelfde tijd.`}`});const o=['ja, dezelfde tijd','nee, niet dezelfde tijd'];q.options=o;q.correct=same?0:1;return q;}
+const s6=()=>setQ(rH(),rnd(0,59),rnd(1,59));
+
+/* ---------- snellerklaar ---------- */
+function x1(){const n=rnd(1,11);return MC({prompt:`Op een 24-uursklok staan bij de 12 cijfers ook nog grotere getallen voor de namiddag en de avond. Welk getal staat er bij de <b>${n}</b>?`,visual:clocks(clock(n,0,null,{size:150})),...nOpts(n+12,[n+10,n+11,n+13,n*2,24-n]),explain:`Na de middag tel je er 12 bij: ${n} + 12 = <b>${n+12}</b>. Dus ${n} uur ’s ${n+12<18?'middags':'avonds'} = ${n+12}:00.`});}
+function x2(){const s=rnd(8*60,20*60)+pick([0,15,30,45,10,20,40,50]);const t=rnd(7,150);const a=s-t;const ev=pick(['de wedstrijd','de wielerkoers','de marathon','het concert']);
+  return MC({prompt:`De start van ${ev} is om ${dT(s)}. Het is nu ${dT(a)}. Hoelang moet je nog wachten?`,...duurOpts(t),explain:hop(a,s),klad:true});}
+const VL=[['Tenerife',[240,270]],['Marrakech',[190,210]],['Guadeloupe',[510,545]],['New York',[480,510]],['Istanboel',[205,225]],['Lissabon',[160,175]]];
+function x3(){const [to,[lo,hi]]=pick(VL);const a=rnd(19*60,23*60+55);const t=rnd(lo,hi);const b=a+t;
+  return MC({prompt:`Het vliegtuig naar ${to} vertrekt om ${dT(a)}. Het landt om ${dT(b)} (Belgische tijd). Hoelang moet je vliegen?`,...duurOpts(t),explain:(b>=1440?`Om 0:00 begint een nieuwe dag. Tel gewoon verder over middernacht.<br>`:'')+hop(a,b),klad:true});}
+
+/* ---------- lessen ---------- */
+const DDU='<br>0:00 tot 6:00 = ’s nachts · 6:00 tot 12:00 = ’s ochtends (’s morgens) · 12:00 tot 18:00 = ’s middags · 18:00 tot 0:00 = ’s avonds';
+const LESSONS=[
+ {g:'Kalender',id:'1',t:'De jaarkalender',s:'maanden, dagen, data en tijdsduur',gens:[c1,c2,c3,c4,c5,c6,c7,c8],
+  u:`1 jaar = 12 maanden = 52 weken = 365 dagen. Om de 4 jaar is het een <b>schrikkeljaar</b>: 366 dagen, februari telt dan 29 dagen. 1 eeuw = 100 jaar.<br>Tel de dagen van een maand op je <b>knokkels</b>: knokkel = 31 dagen, kuiltje = 30 dagen.<br>Een datum verkort: dag.maand.jaar → 14 april 2027 = 14.04.2027.<br>Tijdsduur in maanden en dagen: spring eerst per maand, tel dan de dagen.`},
+ {g:'De klok',id:'2',t:'De cijferklok',s:'aflezen tot op het uur',gens:[u1,u1,u2,u2,u3,u4,u5],
+  u:`Een dag telt 24 uur. De cijferklok gaat van 0:00 tot 23:59.<br>Na de middag tel je 12 bij het uur: 7 uur ’s avonds = 7 + 12 = 19:00.${DDU}`},
+ {id:'3',t:'Uur, halfuur en kwartier',s:'wijzerklok en cijferklok',gens:[k1,k1,k2,k3,k4,k5,k6],
+  u:`Grote wijzer op 12 = een heel uur · op 3 = kwart over · op 6 = half · op 9 = kwart voor.<br><b>Let op:</b> half 4 = 3:30, een half uur <b>vóór</b> 4 uur!${DDU}`},
+ {id:'4',t:'Tot op 5 minuten',s:'voor en over het uur',gens:[f1,f2,f2,f3,f4,f5,f6,f7],
+  u:`Grote wijzer rechts (tussen 12 en 6) = je telt verder van het voorbije uur: <b>over</b> (10 over 3).<br>Grote wijzer links (tussen 6 en 12) = je telt af naar het volgende uur: <b>voor</b> (10 voor 4).<br>Op de cijferklok: minder dan 30 minuten = over, meer dan 30 minuten = voor (60 − minuten).<br>Voorbeeld: 13:50 → 60 − 50 = 10 → 10 voor 2 ’s middags.`},
+ {id:'5',t:'Tot op 1 minuut',s:'nauwkeurig klok lezen',gens:[v1,v1,v2,v3,v4,v5,v6],
+  u:`Tel de minuutstreepjes: eerst per 5 (bij elk cijfer), dan één per één.<br>Minder dan 30 minuten: <b>over</b> het uur (19 over 6 = 6:19).<br>Meer dan 30 minuten: <b>voor</b> het volgende uur (7:53 → 60 − 53 = 7 → 7 voor 8).${DDU}`},
+ {id:'6',t:'Tijdsduur',s:'bepalen tot op 1 minuut',klad:true,gens:[d1,d2,d2,d3,()=>d4('tv'),()=>d4('uit'),d5],
+  u:`Spring van het ene tijdstip naar het andere:<br>1. Spring naar het volgende <b>hele uur</b> (+ … min.)<br>2. Spring per uur (+ … uur)<br>3. Spring naar het eindtijdstip (+ … min.)<br>Voorbeeld: 2:33 → 3:00 (+ 27 min.) → 9:00 (+ 6 uur) → 9:20 (+ 20 min.) = 6 uur en 47 minuten.`},
+ {id:'7',t:'Tot op 1 seconde',s:'uren, minuten en seconden',gens:[s1,s2,s3,s4b,s4b,s5,s6],
+  u:`1 minuut = 60 seconden · 1 uur = 60 minuten · 1 dag = 24 uur.<br>Cijferklok: uren : minuten : seconden → 9:13:45 = 9 uur 13 minuten 45 seconden.<br>Op de wijzerklok is de dunne <span style="color:#d9473f;font-weight:700">rode wijzer</span> de secondewijzer. Tel hem zoals de minuten.`},
+];
+LESSONS.push({herh:true,id:'8',t:'Alles over de klok',s:'herhalingsles',gens:[k1,f2,v1,v2,v3,v4,d1,d2,d3,()=>d4(),s4b,s3,c5,c8],u:'Een herhaling van alle lessen. '+LESSONS.slice(1).map(l=>`<b>${l.t}:</b> ${l.u.split('<br>')[0]}`).join('<br>')});
+LESSONS.push({g:'Sneller klaar',id:'9',t:'Kloklezen voor kampioenen',s:'24-uursklok, aftellen en vliegreizen',klad:true,gens:[x1,x2,x3,x3,v5,s6,d5],u:'Na de middag tel je 12 bij het uur: 3 uur ’s middags = 15:00.<br>Gaat de tijdsduur over middernacht? Spring eerst naar 0:00 en tel dan verder.'});
+const ALL={id:'A',t:'Alles door elkaar',s:'oefeningen uit de hele bundel',all:true,gens:LESSONS.filter(l=>!l.herh).flatMap(l=>l.gens),u:'Oefeningen uit alle lessen door elkaar. Lees elke opdracht goed.'};
+
+/* ---------- opslag ---------- */
+const best={get(id){try{return +localStorage.getItem('klok_best_'+id)||0;}catch(e){return 0;}},set(id,v){try{if(v>this.get(id))localStorage.setItem('klok_best_'+id,v);}catch(e){}}};
+
+/* ---------- schermen ---------- */
+let S={};
+function tile(l){return `<button class="tile ${l.herh?'herh':''} ${l.all?'all':''}" data-id="${l.id}"><span class="nr">${l.all?'Alles':l.herh?'Herhaling':'Les '+l.id}</span><span class="t">${l.t}</span><span class="s">${l.s}</span><span class="best">${best.get(l.id)?'★ beste score: '+best.get(l.id)+'/10':''}</span></button>`;}
+function home(){S={};let h=`<h1>Oefenen: Klok en kalender</h1><p class="sub">Kies een les. Je krijgt telkens 10 <b>nieuwe</b> oefeningen.</p>`;let open=false;
+  for(const l of LESSONS){if(l.g){if(open)h+='</div>';h+=`<h3 class="grp-t">${l.g}</h3><div class="tiles">`;open=true;}h+=tile(l);}
+  h+='</div><h3 class="grp-t">Alles</h3><div class="tiles">'+tile(ALL)+'</div>';
+  $('#app').innerHTML=h;document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>start(b.dataset.id));window.scrollTo(0,0);}
+function start(id){const L=id==='A'?ALL:LESSONS.find(l=>l.id===id);let seq=[];while(seq.length<10)seq=seq.concat(shuffle(L.gens));
+  S={L,seq:seq.slice(0,10),i:0,score:0};
+  $('#app').innerHTML=`<div class="top"><button class="back" id="back">← Overzicht</button><h2>${L.all?'':L.herh?'Herhaling: ':'Les '+L.id+': '}${L.t}</h2></div>
+<details class="uitleg"><summary>💡 Om te onthouden</summary><div>${L.u}</div></details>
+<div class="progress">${Array.from({length:10},()=>'<span></span>').join('')}</div><div class="card" id="card"></div>`;
+  $('#back').onclick=home;showQ();}
+function showQ(){if(S.i>=10)return end();let q=null;for(let t=0;t<8&&!q;t++){try{q=S.seq[S.i]();}catch(e){console.error(e);q=null;}}
+  S.q=q;S.done=false;document.querySelectorAll('.progress span').forEach((p,j)=>p.classList.toggle('cur',j===S.i));
+  $('#card').innerHTML=`<div class="qnr">Oefening ${S.i+1} van 10</div>${(q.klad??S.L.klad)?'<div class="klad">✏️ Reken op je kladblad of ruitjesblad. Kies daarna het juiste antwoord.</div>':''}<div class="prompt">${q.prompt}</div>${q.visual?`<div class="visual">${q.visual}</div>`:''}<div id="ans"></div><div id="fb"></div>`;
+  ({mc:rMC,order:rORDER,match:rMATCH,set:rSET})[q.kind](q,$('#ans'));}
+const PRAISE=['Super!','Knap gedaan!','Juist!','Goed zo!','Top!','Prima!','Helemaal juist!'];
+function done(ok,msg){if(S.done)return;S.done=true;if(ok)S.score++;const p=document.querySelectorAll('.progress span')[S.i];p.classList.remove('cur');p.classList.add(ok?'ok':'no');
+  $('#fb').innerHTML=(ok?`<div class="fb ok"><b>✔ ${pick(PRAISE)}</b></div>`:`<div class="fb no"><b>Nog niet juist.</b> ${msg||''}<div class="ex"><b>Zo doe je het:</b><br>${S.q.explain}</div></div>`)+
+    `<div class="nextrow"><button class="btn next" id="next">${S.i===9?'Bekijk je score ★':'Volgende ➜'}</button></div>`;
+  $('#next').onclick=()=>{S.i++;showQ();window.scrollTo({top:0,behavior:'smooth'});};if(!ok)$('#fb').scrollIntoView({behavior:'smooth',block:'nearest'});}
+function end(){best.set(S.L.id,S.score);const st=S.score>=9?3:S.score>=7?2:S.score>=5?1:0;
+  const msg=st===3?'Fantastisch! Jij kent dit heel goed.':st===2?'Goed gewerkt! Nog een reeks om het helemaal te kennen?':st===1?'Je bent goed bezig. Lees de uitleg nog eens en probeer opnieuw.':'Lees eerst “Om te onthouden” en probeer dan opnieuw. Je kan het!';
+  $('#card').innerHTML=`<div class="end"><div class="stars">${[0,1,2].map(i=>`<span class="${i<st?'on':'off'}">★</span>`).join('')}</div><div class="score">${S.score} van de 10 juist</div><p>${msg}</p><button class="btn next" id="again">🔄 Nieuwe reeks</button> <button class="btn ghost" id="home2">← Overzicht</button></div>`;
+  $('#again').onclick=()=>start(S.L.id);$('#home2').onclick=home;}
+
+/* ---------- soorten oefeningen ---------- */
+function rMC(q,A){const svg=q.options.some(o=>o.includes('<svg'));const wide=!svg&&q.options.some(o=>o.length>60&&!o.includes('digi'));A.innerHTML=`<div class="opts ${svg?'clockopts':wide?'one':''}">${q.options.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`;
+  const bs=A.querySelectorAll('.opt');bs.forEach(b=>b.onclick=()=>{if(S.done)return;const i=+b.dataset.i,ok=i===q.correct;b.classList.add(ok?'good':'bad');bs[q.correct].classList.add('good');bs.forEach(x=>x.disabled=true);done(ok,svg?'Het juiste klokje is groen gekleurd.':`Het juiste antwoord is <b>${q.options[q.correct]}</b>.`);});}
+function rORDER(q,A){const n=q.items.length,its=shuffle(q.items.map((it,i)=>({...it,i})));
+  A.innerHTML=`<div class="pool">${its.map(it=>`<button class="cardb" data-i="${it.i}">${it.h}</button>`).join('')}</div><div class="slots">${q.items.map((_,j)=>`<span class="oslot" data-j="${j}"></span>${j<n-1?`<span class="sgn">${q.desc?'&gt;':'&lt;'}</span>`:''}`).join('')}</div>
+  <p class="hint">Tik ze in de juiste volgorde aan. Tik op een vakje om het weer leeg te maken.</p><div class="center"><button class="btn" id="chk" disabled>Controleer ✔</button></div>`;
+  let seq=[];const upd=()=>{A.querySelectorAll('.oslot').forEach((s,j)=>s.innerHTML=seq[j]!=null?q.items[seq[j]].h:'');A.querySelectorAll('.pool .cardb').forEach(b=>b.classList.toggle('hidden',seq.includes(+b.dataset.i)));$('#chk').disabled=seq.length<n||S.done;};
+  A.querySelectorAll('.pool .cardb').forEach(b=>b.onclick=()=>{if(S.done)return;const i=+b.dataset.i;if(!seq.includes(i)&&seq.length<n){seq.push(i);upd();}});
+  A.querySelectorAll('.oslot').forEach(s=>s.onclick=()=>{if(S.done)return;const j=+s.dataset.j;if(seq[j]!=null){seq.splice(j,1);upd();}});
+  $('#chk').onclick=()=>{if(S.done)return;const right=q.items.map((x,i)=>i).sort((a,b)=>q.desc?q.items[b].v-q.items[a].v:q.items[a].v-q.items[b].v);let ok=true;
+    A.querySelectorAll('.oslot').forEach((s,j)=>{const g=Math.abs(q.items[seq[j]].v-q.items[right[j]].v)<1e-9;if(!g)ok=false;s.classList.add(g?'good':'bad');});$('#chk').disabled=true;
+    done(ok,`De juiste volgorde is: ${right.map(i=>q.items[i].h.replace(/<br>/g,' ')).join(q.desc?' &gt; ':' &lt; ')}`);};}
+function rMATCH(q,A){const n=q.pairs.length,R=shuffle([...Array(n).keys()]);
+  A.innerHTML=`<div class="match"><div class="col">${q.pairs.map((p,i)=>`<button class="cardb" data-s="l" data-i="${i}">${p[0]}</button>`).join('')}</div><div class="col">${R.map(i=>`<button class="cardb" data-s="r" data-i="${i}">${q.pairs[i][1]}</button>`).join('')}</div></div><p class="hint">Tik links een kaartje aan en dan het passende kaartje rechts.</p>`;
+  let sel=null,fout=0,klaar=0;A.querySelectorAll('.cardb').forEach(b=>b.onclick=()=>{if(S.done||b.classList.contains('good'))return;
+    if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel');return;}
+    if(sel.dataset.i===b.dataset.i){[sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('good');});klaar++;sel=null;if(klaar===n)done(fout===0,`Je maakte ${fout} ${fout===1?'fout':'fouten'} bij het verbinden. Probeer de volgende keer foutloos te verbinden!`);}
+    else{fout++;const a=sel,c=b;[a,c].forEach(x=>x.classList.add('bad'));setTimeout(()=>[a,c].forEach(x=>x.classList.remove('bad','sel')),600);sel=null;}});}
+
+function rSET(q,A){const F=[['h','uur']].concat([['m','min.']]).concat(q.s!=null?[['s','sec.']]:[]);const v={h:0,m:0,s:0};const M={h:24,m:60,s:60};
+  A.innerHTML=`<div class="setclock">${F.map(([k,l],i)=>`${i?'<span class="colon">:</span>':''}<div class="setf"><div class="sb">${k!=='h'?`<button class="spin" data-k="${k}" data-d="10">+10</button>`:''}<button class="spin" data-k="${k}" data-d="1">▲</button></div><div class="setv" id="v_${k}">${k==='h'?'0':'00'}</div><div class="sb">${k!=='h'?`<button class="spin" data-k="${k}" data-d="-10">−10</button>`:''}<button class="spin" data-k="${k}" data-d="-1">▼</button></div><div class="setl">${l}</div></div>`).join('')}</div>
+  <p class="hint">Zet de cijferklok juist met de knopjes. Druk daarna op Controleer.</p><div class="center"><button class="btn" id="chk">Controleer ✔</button></div>`;
+  const show=k=>{$('#v_'+k).textContent=k==='h'?String(v.h):String(v[k]).padStart(2,'0');};
+  A.querySelectorAll('.spin').forEach(b=>b.onclick=()=>{if(S.done)return;const k=b.dataset.k;v[k]=(v[k]+(+b.dataset.d)+M[k]*10)%M[k];show(k);});
+  $('#chk').onclick=()=>{if(S.done)return;const ok=v.h===q.h&&v.m===q.m&&(q.s==null||v.s===q.s);$('#chk').disabled=true;A.querySelectorAll('.spin').forEach(b=>b.disabled=true);
+    A.querySelector('.setclock').classList.add(ok?'good':'bad');
+    done(ok,`Jij zette ${digi(v.h,v.m,q.s!=null?v.s:null)}. Het juiste antwoord is ${digi(q.h,q.m,q.s)}.`);};}
+
+home();
+
+</script>
+</body>
+</html>
